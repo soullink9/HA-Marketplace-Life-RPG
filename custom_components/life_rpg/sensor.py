@@ -26,11 +26,12 @@ class RPGSensorDescription(SensorEntityDescription):
     attrs: Callable[[dict[str, Any]], dict[str, Any]] = lambda d: {}
 
 
+# Coordinator-based: updates come from the coordinator, so Home Assistant needs no limit on parallel updates.
+PARALLEL_UPDATES = 0
 MEASURE = SensorStateClass.MEASUREMENT
 CORE = (
     RPGSensorDescription(
         key="level",
-        icon="mdi:shield-star",
         state_class=MEASURE,
         value=lambda d: d["level"],
         attrs=lambda d: {
@@ -44,7 +45,6 @@ CORE = (
     ),
     RPGSensorDescription(
         key="level_progress",
-        icon="mdi:progress-star",
         native_unit_of_measurement=PERCENTAGE,
         state_class=MEASURE,
         value=lambda d: d["progress"],
@@ -52,14 +52,12 @@ CORE = (
     ),
     RPGSensorDescription(
         key="xp",
-        icon="mdi:star-four-points",
         native_unit_of_measurement="XP",
         state_class=SensorStateClass.TOTAL_INCREASING,
         value=lambda d: d["xp"],
     ),
     RPGSensorDescription(
         key="xp_today",
-        icon="mdi:star-plus",
         native_unit_of_measurement="XP",
         state_class=MEASURE,
         value=lambda d: d["xp_today"],
@@ -75,7 +73,6 @@ CORE = (
     ),
     RPGSensorDescription(
         key="streak",
-        icon="mdi:fire",
         native_unit_of_measurement=UnitOfTime.DAYS,
         state_class=MEASURE,
         value=lambda d: d["streak"],
@@ -91,13 +88,11 @@ CORE = (
     ),
     RPGSensorDescription(
         key="rank",
-        icon="mdi:alpha-s-box",
         value=lambda d: d["rank"],
         attrs=lambda d: {"next_rank_level": d["next_rank_level"]},
     ),
     RPGSensorDescription(
         key="job",
-        icon="mdi:sword-cross",
         value=lambda d: (d["job"] or {}).get("title", "Villager"),
         attrs=lambda d: {
             "job": (d["job"] or {}).get("name"),
@@ -107,13 +102,11 @@ CORE = (
     ),
     RPGSensorDescription(
         key="title",
-        icon="mdi:crown",
         value=lambda d: (d["title"] or {}).get("name") or "None",
         attrs=lambda d: {"earned": len(d["titles"])},
     ),
     RPGSensorDescription(
         key="race",
-        icon="mdi:dna",
         value=lambda d: d["race"]["gift"]["name"],
         attrs=lambda d: {
             "race": d["race"]["name"],
@@ -124,7 +117,6 @@ CORE = (
     ),
     RPGSensorDescription(
         key="labyrinth",
-        icon="mdi:stairs-down",
         native_unit_of_measurement=PERCENTAGE,
         state_class=MEASURE,
         value=lambda d: d["labyrinth"]["pct"],
@@ -146,7 +138,6 @@ CORE = (
     ),
     RPGSensorDescription(
         key="daily_choice",
-        icon="mdi:cards-playing-outline",
         value=lambda d: (d["choice"] or {}).get("status", "none"),
         attrs=lambda d: {
             k: v for k, v in (d["choice"] or {}).items() if k in ("voice", "text", "kind", "reward_xp", "deadline")
@@ -154,14 +145,12 @@ CORE = (
     ),
     RPGSensorDescription(
         key="chests",
-        icon="mdi:treasure-chest",
         state_class=MEASURE,
         value=lambda d: len(d["gear"]["chests"]),
         attrs=lambda d: {"shards": d["gear"]["shards"], "gear_score": d["gear"]["score"]},
     ),
     RPGSensorDescription(
         key="gold",
-        icon="mdi:cash-multiple",
         native_unit_of_measurement="gold",
         state_class=MEASURE,
         value=lambda d: d["gold"],
@@ -172,13 +161,11 @@ CORE = (
     ),
     RPGSensorDescription(
         key="emergency_quest",
-        icon="mdi:alarm-light",
         value=lambda d: (d["emergency"] or {}).get("status", "none"),
         attrs=lambda d: {k: v for k, v in (d["emergency"] or {}).items() if k != "status"},
     ),
     RPGSensorDescription(
         key="devotion",
-        icon="mdi:hands-pray",
         value=lambda d: d["devotion"]["tier"],
         attrs=lambda d: {
             "faith": d["devotion"]["faith"],
@@ -191,20 +178,12 @@ CORE = (
         },
     ),
 )
-ICONS = {
-    "stamina": "mdi:run-fast",
-    "strength": "mdi:arm-flex",
-    "vitality": "mdi:heart-pulse",
-    "intelligence": "mdi:brain",
-    "wisdom": "mdi:meditation",
-}
 
 
 def _attribute(attr: str) -> RPGSensorDescription:
     """Sensor description for one attribute (its points, XP and the skills that train it)."""
     return RPGSensorDescription(
         key=attr,
-        icon=ICONS[attr],
         state_class=MEASURE,
         value=lambda d: d["attrs"][attr]["points"],
         attrs=lambda d: {
@@ -225,7 +204,6 @@ def _quest(quest: str) -> RPGSensorDescription:
     """Sensor description for one quest (today's percent done)."""
     return RPGSensorDescription(
         key=f"{QUESTS[quest].attr}_quest",
-        icon=ICONS[QUESTS[quest].attr],
         native_unit_of_measurement=PERCENTAGE,
         state_class=MEASURE,
         value=lambda d: d["quests"][quest]["pct"],

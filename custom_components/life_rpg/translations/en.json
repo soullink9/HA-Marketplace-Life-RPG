@@ -114,7 +114,7 @@
         },
         "data_description": {
           "body": "Used in portraits.",
-          "comfyui_url": "For example http://192.168.1.20:8188. Home Assistant must be able to reach it.",
+          "comfyui_url": "For example {example_url}. Home Assistant must be able to reach it.",
           "model_family": "SDXL and Flux (all-in-one) use a model from ComfyUI's models/checkpoints folder. Flux (separate files) uses a model from models/diffusion_models, such as flux1-dev.safetensors, plus its text encoders (clip_l and t5xxl) and VAE (ae.safetensors), which are found automatically. Custom uses your own workflow.json with %PROMPT%, %NEGATIVE%, %SEED%, %WIDTH%, %HEIGHT%, %OUT_WIDTH%, %OUT_HEIGHT% and %PREFIX% placeholders.",
           "checkpoint": "The model file. The list shows what ComfyUI has for the model type you saved last; after changing the model type, save once and the list updates. A fantasy-capable SDXL fine-tune or Flux dev works well.",
           "paint": "What gets painted. Anything you leave off uses pixel art.",
@@ -174,7 +174,7 @@
       "cannot_connect": "Can't reach ComfyUI at this address.",
       "pick_checkpoint": "Pick the checkpoint to paint with.",
       "no_workflow": "Save your workflow (API format) as life_rpg/workflow.json in your config folder first.",
-      "bad_url": "Use an http:// or https:// address.",
+      "bad_url": "Use an address that starts with {url_schemes}.",
       "goal_floz": "In fl oz a daily goal is between 8 and 300 (64 fl oz is about 2 litres). Was it still in mL?",
       "goal_ml": "In mL a daily goal is between 250 and 6000.",
       "not_in_folder": "ComfyUI has no such model in models/checkpoints. Pick one from the list (a Flux model in models/diffusion_models needs the model type \"Flux, separate files\").",

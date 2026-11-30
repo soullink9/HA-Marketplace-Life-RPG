@@ -5,15 +5,17 @@ Used by both release workflows (.gitea/workflows/release.yml and .github/workflo
 (the tag is v<version>, whether the release was started from the Run workflow button or by pushing a tag).
 The notes always point at the public copy on GitHub, also in a release made on Gitea.
 
-1. The tag must name the version everywhere the project carries it (VERSION_FILES below; a leading "v" and letter
-   case are ignored, so v1.2.0-Beta matches 1.2.0-beta), and CHANGELOG.md must have a section for it. A mismatch
-   fails the release, so a zip is never published under the wrong version.
-2. The notes are short install steps (the Marketplace, or the zip by hand, with the zip's own download address),
+1. The tag must be a date version, exactly: v (or V), then YEAR.MONTH.DAY with no leading zeros, and a fourth
+   number from 2 up for a second release on the same day (v2026.11.29, v2026.11.29.2). Anything else is refused
+   before it reaches a file name, an output or an API. There are no pre-releases.
+2. The tag must name the version in manifest.json, the project's only version number, and CHANGELOG.md must have
+   a "## <version>" section for it. A mismatch fails the release, so a zip is never published under the wrong
+   version.
+3. The notes are short install steps (the Marketplace, or the zip by hand, with the zip's own download address),
    then that version's section of CHANGELOG.md. Links in the changelog are relative to the repository; they're
    made absolute (at the tag) so they work on the release page.
 
-Prints, for the workflow: "prerelease=true" or "prerelease=false" (versions with a suffix, like 1.3.0-beta, are
-published as pre-releases), and "title=..." (v1.3.0-beta -> "V1.3.0 Beta", v1.2.0 -> "V1.2.0").
+Prints, for the workflow: "title=V<version>" (v2026.11.29 -> "V2026.11.29").
 Exits non-zero, with the reason, when the release must not go ahead.
 """
 
@@ -26,34 +28,36 @@ ROOT = Path(__file__).resolve().parents[1]
 DOMAIN = "life_rpg"
 NAME = "Life RPG"  # the name the Marketplace lists it under
 ZIP = f"{DOMAIN}.zip"  # the same name in every release, so .../releases/latest/download/<ZIP> always works
-# Every other place that carries the version, as (file, pattern whose first group is the version).
-VERSION_FILES = [
-    ("custom_components/life_rpg/const.py", r'^VERSION = "([^"]+)"'),
-    ("custom_components/life_rpg/frontend/life-rpg.js", r'^const VERSION = "([^"]+)"'),
-    ("custom_components/life_rpg/frontend/life-rpg.js", r'\?v=([^"]+)"'),
-    ("custom_components/life_rpg/frontend/cast.js", r'\?v=([^"]+)"'),
-]
+# A release tag, in full: v/V, the year, the month and day without leading zeros, and an optional fourth number
+# (2 and up) for a later release on the same day. Home Assistant and the Marketplace compare versions part by part,
+# and these sort the way they should: 2026.11.29 < 2026.11.29.2 < 2026.11.29.10 < 2026.11.30.
+VERSION_TAG = re.compile(
+    r"[vV](?P<version>[0-9]{4}\.(1[0-2]|[1-9])\.(3[01]|[12][0-9]|[1-9])(\.([2-9]|[1-9][0-9]+))?)", re.ASCII
+)
 EXTRA_ASSETS = []  # files published next to the zip, as (file name, what it is for)
 
 
-def project_versions():
-    """Every version the project carries, as {where: version}; they must all agree."""
+def version_of(tag):
+    """The version a release tag names (v2026.11.29 -> "2026.11.29"), or None when it isn't a release tag."""
+    match = VERSION_TAG.fullmatch(tag)
+    return match["version"] if match else None
+
+
+def version_key(version):
+    """Sort key for a version: its numbers, compared one by one (never as text: 2026.11.10 is after 2026.11.9)."""
+    return tuple(int(part) for part in version.split("."))
+
+
+def project_version():
+    """The integration's version: manifest.json's, the only place the project writes it."""
     manifest = ROOT / "custom_components" / DOMAIN / "manifest.json"
-    versions = {str(manifest.relative_to(ROOT)): json.loads(manifest.read_text())["version"]}
-    for path, pattern in VERSION_FILES:
-        found = re.findall(pattern, (ROOT / path).read_text(), re.M)
-        if not found:
-            versions[path] = None
-        for index, version in enumerate(found):
-            label = path if len(found) == 1 else f"{path} (#{index + 1})"
-            versions[label] = version
-    return versions
+    return json.loads(manifest.read_text())["version"]
 
 
 def changelog_section(version):
-    """CHANGELOG.md's section for `version` (the text under "## <version> (date)"), or None.
+    """CHANGELOG.md's section for `version` (the text under "## <version>"), or None.
 
-    The version has to match the heading's whole version: 1.2.0 doesn't take 1.2.0-beta's section.
+    The version has to match the heading's whole version: 2026.11.29 doesn't take 2026.11.29.2's section.
     """
     text = (ROOT / "CHANGELOG.md").read_text()
     heading = re.compile(rf"^## {re.escape(version)}(?=\s|$).*$", re.M | re.I)
@@ -85,11 +89,8 @@ def absolute_links(text, repo, tag):
 
 
 def release_title(version):
-    """The release's name: 1.3.0-beta -> "V1.3.0 Beta", 1.2.0 -> "V1.2.0"."""
-    number, _, suffix = version.partition("-")
-    if suffix:
-        return f"V{number} {suffix.capitalize()}"
-    return f"V{number}"
+    """The release's name on Gitea and GitHub: 2026.11.29 -> "V2026.11.29"."""
+    return f"V{version}"
 
 
 def install_steps(repo, tag):
@@ -108,15 +109,13 @@ def install_steps(repo, tag):
 
 
 def main():
-    """Check the tag, write the notes file, and tell the workflow the release's title and pre-release flag."""
+    """Check the tag, write the notes file, and tell the workflow the release's title."""
     tag, repo, notes_file = sys.argv[1], sys.argv[2], Path(sys.argv[3])
-    version = tag[1:] if tag[:1] in ("v", "V") else tag
-    versions = project_versions()
-    if len(set(versions.values())) != 1:
-        listed = ", ".join(f"{where} says {found}" for where, found in versions.items())
-        sys.exit(f"The versions disagree ({listed}): make them match first")
-    project = next(iter(versions.values()))
-    if version.lower() != project.lower():
+    version = version_of(tag)
+    if version is None:
+        sys.exit(f"{tag!r} isn't a release tag: use v<year>.<month>.<day>, like v2026.11.29 (or v2026.11.29.2)")
+    project = project_version()
+    if version != project:
         sys.exit(
             f"{version} isn't the integration's version ({project}): release {project}, or change the version first"
         )
@@ -126,7 +125,6 @@ def main():
 
     notes = install_steps(repo, tag) + "## What's in it\n\n" + section + "\n"
     notes_file.write_text(absolute_links(notes, repo, tag))
-    print(f"prerelease={'true' if '-' in project else 'false'}")
     print(f"title={release_title(project)}")
 
 

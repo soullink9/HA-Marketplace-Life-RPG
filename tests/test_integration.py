@@ -12,6 +12,7 @@ from datetime import datetime, timedelta, timezone
 import json
 import os
 from pathlib import Path
+import re
 import sys
 import tempfile
 import time
@@ -534,16 +535,39 @@ async def settle(studio, timeout=20):
     raise AssertionError(f"studio didn't finish: {studio.summary()}")
 
 
+def check_translations(root):
+    """Every entity and service has a name and an icon, and no text has a URL in it (hassfest rejects those)."""
+    strings = json.loads((root / "translations" / "en.json").read_text())
+    icons = json.loads((root / "icons.json").read_text())
+    for platform, keys in strings["entity"].items():
+        assert set(keys) == set(icons["entity"][platform]), f"{platform}: names and icons differ"
+        assert all(entry.get("name") for entry in keys.values()), f"{platform}: an entity without a name"
+        assert all(i["default"].startswith("mdi:") for i in icons["entity"][platform].values())
+    assert set(strings["services"]) == set(icons["services"]), "every service has an icon"
+
+    def texts(node):
+        if isinstance(node, dict):
+            for value in node.values():
+                yield from texts(value)
+        elif isinstance(node, str):
+            yield node
+
+    with_url = [text for text in texts(strings) if re.search(r"https?://|www\.", text)]
+    assert not with_url, f"URLs in translations (pass them as description_placeholders): {with_url}"
+    print("  every entity and service has a name and an icon; no URLs in the translations")
+
+
 async def main():
     """Run every check in order; any failed assert stops the run."""
     import life_rpg
     from life_rpg import art, config_flow, coordinator as coord_mod, event as event_mod, sensor as sensor_mod, websocket
 
+    check_translations(Path(life_rpg.__file__).parent)
     art.POLL = 0.01
     hass = hass_factory()
     assert await life_rpg.async_setup(hass, {})
     studio = hass.data["life_rpg"]
-    assert {c[0][0] for c in REGISTERED["static"]} == {"/life_rpg_static", "/life_rpg_art"}
+    assert {c[0][0] for c in REGISTERED["static"]} == {f"/life_rpg_static/{life_rpg.VERSION}", "/life_rpg_art"}
     assert "ws_chat" in WS and "life_rpg" in APIS
 
     # --- config + options flows
@@ -778,6 +802,21 @@ async def main():
     websocket.ws_subscribe(hass, guest, {"id": 20, "entry_id": "abc123"})
     watched = guest.out[-1][2]["view"]
     assert watched["lune_chat"] == [] and c.data["lune_chat"], "watchers must not see private chats"
+    # diagnostics: useful for a bug report, but nothing private survives
+    from life_rpg import diagnostics
+
+    diag_entry = types.SimpleNamespace(
+        runtime_data=c, title=c.config_entry.title, data={}, options=c.config_entry.options
+    )
+    diag = await diagnostics.async_get_config_entry_diagnostics(hass, diag_entry)
+    dumped = json.dumps(diag)
+    assert diag["view"]["level"] == c.data["level"] and "state" in diag["studio"], diag["studio"]
+    assert diag["view"]["lune_chat"] == "**REDACTED**" and "Lune, how did I do?" not in dumped
+    if c.config_entry.options.get("comfyui_url"):
+        assert c.config_entry.options["comfyui_url"] not in dumped, "the ComfyUI address is redacted"
+    for secret in ("user_id", "comfyui_url"):
+        assert all(v == "**REDACTED**" for k, v in diag["entry"]["options"].items() if k == secret)
+    print("  diagnostics redact the ComfyUI address, the user and private chats")
     await websocket.ws_chat(hass, guest, {"id": 2, "entry_id": "abc123", "who": "lune", "text": "hi"})
     assert guest.out[-1][2] == "unauthorized"
     gear = next(e for e in c.data["market"]["stock"] if e["kind"] == "gear" and not e["sold"])
@@ -1518,8 +1557,13 @@ async def main():
     assert ws_owner.out[-1][2]["version"] == life_rpg.VERSION
     ROOT = Path(life_rpg.__file__).parent
     js = (ROOT / "frontend" / "life-rpg.js").read_text()
-    assert f'const VERSION = "{life_rpg.VERSION}"' in js and js.count(f"?v={life_rpg.VERSION}") == 3
-    assert f"?v={life_rpg.VERSION}" in (ROOT / "frontend" / "cast.js").read_text()
+    manifest = json.loads((ROOT / "manifest.json").read_text())
+    assert manifest["version"] == life_rpg.VERSION, "manifest.json is the one version"
+    # the panel reads the version from the path it's served under, and imports its modules relatively, so an
+    # update changes every script URL
+    assert "import.meta.url" in js and "?v=" not in js and "?v=" not in (ROOT / "frontend" / "cast.js").read_text()
+    assert REGISTERED["js"] == f"/life_rpg_static/{life_rpg.VERSION}/life-rpg.js"
+    assert REGISTERED["panel"]["module_url"] == REGISTERED["js"]
     assert REGISTERED["panel"]["webcomponent_name"] == "life-rpg-panel-" + life_rpg.VERSION.replace(".", "-")
     kid.game.L["level"], kid.game.L["job"] = 6, None
     await kid.async_action("set_job", job="ranger")

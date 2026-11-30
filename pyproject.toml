@@ -1,5 +1,5 @@
 # Tooling settings only: Home Assistant installs the integration from custom_components/life_rpg/, so nothing
-# here is needed to run it. CI (.github/workflows/ci.yml) uses these.
+# here is needed to run it. scripts/check.sh (and so every workflow) uses these.
 
 [tool.ruff]
 line-length = 120

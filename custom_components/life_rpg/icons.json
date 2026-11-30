@@ -1,0 +1,105 @@
+{
+  "entity": {
+    "sensor": {
+      "level": {
+        "default": "mdi:shield-star"
+      },
+      "level_progress": {
+        "default": "mdi:progress-star"
+      },
+      "xp": {
+        "default": "mdi:star-four-points"
+      },
+      "xp_today": {
+        "default": "mdi:star-plus"
+      },
+      "streak": {
+        "default": "mdi:fire"
+      },
+      "rank": {
+        "default": "mdi:alpha-s-box"
+      },
+      "job": {
+        "default": "mdi:sword-cross"
+      },
+      "title": {
+        "default": "mdi:crown"
+      },
+      "race": {
+        "default": "mdi:dna"
+      },
+      "labyrinth": {
+        "default": "mdi:stairs-down"
+      },
+      "daily_choice": {
+        "default": "mdi:cards-playing-outline"
+      },
+      "chests": {
+        "default": "mdi:treasure-chest"
+      },
+      "gold": {
+        "default": "mdi:cash-multiple"
+      },
+      "emergency_quest": {
+        "default": "mdi:alarm-light"
+      },
+      "devotion": {
+        "default": "mdi:hands-pray"
+      },
+      "stamina": {
+        "default": "mdi:run-fast"
+      },
+      "stamina_quest": {
+        "default": "mdi:run-fast"
+      },
+      "strength": {
+        "default": "mdi:arm-flex"
+      },
+      "strength_quest": {
+        "default": "mdi:arm-flex"
+      },
+      "vitality": {
+        "default": "mdi:heart-pulse"
+      },
+      "vitality_quest": {
+        "default": "mdi:heart-pulse"
+      },
+      "intelligence": {
+        "default": "mdi:brain"
+      },
+      "intelligence_quest": {
+        "default": "mdi:brain"
+      },
+      "wisdom": {
+        "default": "mdi:meditation"
+      },
+      "wisdom_quest": {
+        "default": "mdi:meditation"
+      }
+    },
+    "button": {
+      "log_water": {
+        "default": "mdi:cup-water"
+      },
+      "log_floor": {
+        "default": "mdi:stairs-up"
+      }
+    },
+    "event": {
+      "achievements": {
+        "default": "mdi:trophy"
+      }
+    }
+  },
+  "services": {
+    "log": {
+      "service": "mdi:pencil-plus"
+    },
+    "log_sleep": {
+      "service": "mdi:sleep"
+    },
+    "correct": {
+      "service": "mdi:pencil"
+    }
+  }
+}

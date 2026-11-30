@@ -9,7 +9,10 @@ from .const import GLASS, STAIR_FLIGHT
 from .coordinator import LifeRPGCoordinator
 from .sensor import player_device
 
-BUTTONS = {"hydration": ("log_water", "mdi:cup-water", None), "floors": ("log_floor", "mdi:stairs-up", STAIR_FLIGHT)}
+# Pressing a button runs one game action; Home Assistant needs no limit on parallel presses.
+PARALLEL_UPDATES = 0
+# quest -> (translation key, amount per press; None for water, whose glass size follows the unit)
+BUTTONS = {"hydration": ("log_water", None), "floors": ("log_floor", STAIR_FLIGHT)}
 
 
 async def async_setup_entry(
@@ -27,11 +30,11 @@ class LogButton(ButtonEntity):
 
     def __init__(self, coordinator: LifeRPGCoordinator, quest: str) -> None:
         """Bind to the adventurer."""
-        key, icon, self.amount = BUTTONS[quest]
+        key, self.amount = BUTTONS[quest]
         if quest == "hydration":  # a glass: 250 mL or 8 fl oz
             self.amount = GLASS[coordinator.water_unit]
         self.coordinator, self.quest = coordinator, quest
-        self._attr_translation_key, self._attr_icon = key, icon
+        self._attr_translation_key = key
         self._attr_unique_id = f"{coordinator.config_entry.entry_id}_{key}"
         self._attr_device_info = player_device(coordinator)
 

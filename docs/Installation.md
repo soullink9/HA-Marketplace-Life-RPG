@@ -1,11 +1,14 @@
-Life RPG is a custom integration for Home Assistant. This page covers installing it, adding an adventurer and the options.
+# Installation
 
-**Needs:** Home Assistant 2026.11 or newer. Optional: [ComfyUI](https://github.com/comfyanonymous/ComfyUI) for paintings, and an LLM integration with an AI Task entity (Ollama, for example) for the goddess's and the merchant's words.
+Life RPG is a custom integration for Home Assistant. This page covers installing it, adding an adventurer, updating and removing it.
+
+**Needs:** Home Assistant 2026.11 or newer. It reaches no hosts on its own. Optional: [ComfyUI](https://github.com/comfyanonymous/ComfyUI) for paintings, and an LLM integration with an AI Task entity (Ollama, for example) for the goddess's and the merchant's words.
 
 ## From the Marketplace
 
-In Home Assistant 2026.11 and newer, open **Settings → Marketplace**, search for **Life RPG** and install it, then
-restart Home Assistant. Updates then show up under **Settings → Updates**.
+In Home Assistant 2026.11 and newer, open **Settings → Marketplace**, search for **Life RPG** and install it. The
+first install needs no restart: go straight on to **Set up**. Updates then show up under **Settings → Updates**,
+and Home Assistant offers the restart an update needs as a repair.
 
 If it isn't listed yet, add it from its link instead: this repository's address,
 `https://github.com/soullink9/HA-Marketplace-Life-RPG`. Adding from a link needs Home Assistant to be connected to GitHub.
@@ -30,20 +33,19 @@ Copy the [`custom_components/life_rpg`](../custom_components/life_rpg) folder fr
 
 [![Open your Home Assistant instance and start setting up Life RPG.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=life_rpg)
 
-## Options
+## Settings
 
-Everything else is under the integration's **Configure** menu, and progress is always kept when you change it:
-
-| Page | What's there |
-|---|---|
-| **Quests and goals** | Sensors, goals, the linked user, clock (12 or 24 hours), water unit (mL or US fl oz), quests you log by hand, and which counts you may correct. |
-| **Bounties** | How many daily side quests (0 to 10, 5 by default), and kids mode. |
-| **Goddess** | Her name, her personality, and an optional conversation agent to talk through. |
-| **Working hours and emergencies** | When you're at work (emergencies there never cost anything), or a schedule, calendar, binary sensor or input boolean that says so. |
-| **Art and AI** | Pixel art or paintings, ComfyUI, an optional image-edit model, painting speed, and the AI Task entity for words. |
+Everything else is on the integration's **Configure** form, and progress is always kept when you change it. The
+[Settings](Settings.md) page lists every option.
 
 ## Updating
 
 **After an update** (copy the new `life_rpg` folder over the old one), restart Home Assistant. Browsers and the Home Assistant app pick up the new panel by themselves; if a screen was left open, it says so and offers a **Reload** button.
+
+## Removing
+
+**Settings → Devices & services → Life RPG**, then **⋮ → Delete** on each adventurer. That deletes the adventurer's
+save. Remove the integration in **Settings → Marketplace** (or delete `/config/custom_components/life_rpg/`),
+restart Home Assistant, and delete `/config/life_rpg/` if you want the paintings gone too.
 
 Next: [Phones and Sensors](Phones-and-Sensors.md) if a quest stays empty, then [How the Game Works](How-the-Game-Works.md).

@@ -406,6 +406,9 @@ class LifeRPGOptionsFlow(OptionsFlowWithReload):
                 "found": str(len(checkpoints)) if checkpoints is not None else "—",
                 "folder": "diffusion_models" if family == "flux_unet" else "checkpoints",
                 "missing": missing,
+                # hassfest rejects URLs written into translations, so the examples come in from here
+                "example_url": "http://192.168.1.20:8188",
+                "url_schemes": "http:// or https://",
             },
         )
 

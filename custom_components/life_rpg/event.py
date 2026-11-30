@@ -10,6 +10,9 @@ from .coordinator import LifeRPGCoordinator
 from .engine.rules import EVENT_TYPES
 from .sensor import player_device
 
+# Events come from the coordinator; Home Assistant needs no limit on parallel updates.
+PARALLEL_UPDATES = 0
+
 
 async def async_setup_entry(
     hass: HomeAssistant, entry: LifeRPGConfigEntry, async_add_entities: AddConfigEntryEntitiesCallback
@@ -23,7 +26,6 @@ class Achievements(CoordinatorEntity[LifeRPGCoordinator], EventEntity):
 
     _attr_has_entity_name = True
     _attr_translation_key = "achievements"
-    _attr_icon = "mdi:trophy"
     _attr_event_types = EVENT_TYPES
 
     def __init__(self, coordinator: LifeRPGCoordinator) -> None:

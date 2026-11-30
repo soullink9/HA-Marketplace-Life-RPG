@@ -1,3 +1,5 @@
+# Paintings and ComfyUI
+
 The game draws everything as pixel art. With your own ComfyUI it can paint it all instead. This page covers setting that up and choosing how you, the goddess and Marrow look.
 
 ## Pixel art or paintings

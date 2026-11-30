@@ -23,8 +23,7 @@ on:
     tags: ["v*.*.*", "V*.*.*"]
   workflow_dispatch:
 
-permissions:
-  contents: read # only the release job, which installs nothing, may write
+permissions: {} # each job asks for what it needs; only the release job, which installs nothing, may write
 
 # One run at a time: a mirror push that moves main and brings a tag starts this twice, and the second run then
 # finds the release already published instead of racing the first to create it.
@@ -32,15 +31,20 @@ concurrency:
   group: release
   cancel-in-progress: false
 
+defaults:
+  run:
+    shell: bash
+
 env:
-  # No telemetry (CONTRIBUTING.md): DO_NOT_TRACK tells every tool that honours it not to report usage
-  DO_NOT_TRACK: "1"
-  # gh sends usage telemetry by default, from CI too; GH_TELEMETRY is its own switch and wins over DO_NOT_TRACK
+  # No telemetry from any tool a job runs (gh's opt-out, and DO_NOT_TRACK for the rest). Checked by test_release.py.
   GH_TELEMETRY: "false"
+  DO_NOT_TRACK: "1"
 
 jobs:
   plan:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read # to list the releases
     outputs:
       releases: ${{ steps.plan.outputs.releases }}
     steps:
@@ -62,6 +66,8 @@ jobs:
     if: needs.plan.outputs.releases != '[]'
     name: Check ${{ matrix.tag }}
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     strategy:
       fail-fast: false # a version that fails its checks doesn't hold up the others
       matrix:
@@ -72,41 +78,19 @@ jobs:
           ref: ${{ matrix.tag }} # the release is built from its tag, as on Gitea
           persist-credentials: false
 
-      # Home Assistant 2026.11 runs on Python 3.14 and supports nothing older, so that's what the tests run on
+      # Home Assistant 2026.11 runs on Python 3.14 and supports nothing older, so that's what the checks run on
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.14"
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: "26"
 
-      - name: Check the version and the release notes in CHANGELOG.md
+      - name: Check the tag and the release notes in CHANGELOG.md
         env:
           TAG: ${{ matrix.tag }}
         run: python3 scripts/release_notes.py "$TAG" "$GITHUB_REPOSITORY" notes.md
 
-      - name: Install what the checks need
-        run: pip install -r tests/requirements.txt
-
-      - name: Lint and format (ruff)
-        run: ruff check && ruff format --check
-
-      - name: Run every test
-        run: |
-          # short soaks: five player profiles x two seeds for 3 years, then each image model for half a
-          # year (the full runs are 30 and 3 years: see CONTRIBUTING.md)
-          python3 tests/test_engine.py
-          python3 tests/test_engine_soak.py 3 1 2
-          python3 tests/test_integration.py
-          python3 tests/test_integration_soak.py 0.5 sdxl
-          python3 tests/test_integration_soak.py 0.5 flux_unet
-          python3 tests/test_release.py
-
-      - name: Panel scripts parse
-        run: for f in custom_components/life_rpg/frontend/*.js; do node --check "$f"; done
-
-      - name: Build life_rpg.zip, and check it installs as custom_components/life_rpg/
-        run: python3 scripts/build_package.py
+      - run: bash scripts/check.sh install
+      - name: Every check (the runner's own Node for the panel)
+        run: bash scripts/check.sh all
 
       # The release job publishes a tag only when this exists, so one version failing doesn't stop the others.
       - name: Mark the tag as checked
@@ -149,31 +133,10 @@ jobs:
         with:
           python-version: "3.14"
 
-      - name: Take the release notes from CHANGELOG.md
-        id: notes
-        env:
-          TAG: ${{ matrix.tag }}
-        run: python3 scripts/release_notes.py "$TAG" "$GITHUB_REPOSITORY" notes.md >> "$GITHUB_OUTPUT"
-
       # The asset keeps the same name in every release: .../releases/latest/download/life_rpg.zip relies on it.
-      - name: Build life_rpg.zip, and check it installs as custom_components/life_rpg/
-        run: python3 scripts/build_package.py
-
-      - name: Publish
+      - name: Build life_rpg.zip and publish it
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ matrix.tag }}
-          TITLE: ${{ steps.notes.outputs.title }}
-          PRERELEASE: ${{ steps.notes.outputs.prerelease }}
           LATEST: ${{ matrix.latest }}
-        run: |
-          # A draft on this tag is what GitHub leaves when a tag goes missing from Gitea for a while: replace it.
-          if [ "$(gh release view "$TAG" --json isDraft --jq .isDraft 2>/dev/null)" = "true" ]; then
-            gh release delete "$TAG" --yes
-          fi
-          # "Latest" only for the newest version without a suffix, so publishing an older version after a newer one
-          # doesn't make it the one .../releases/latest/download/ hands out.
-          flags=(--latest="$LATEST")
-          if [ "$PRERELEASE" = "true" ]; then flags+=(--prerelease); fi
-          # --verify-tag: publish on the tag Gitea sent, and never create one
-          gh release create "$TAG" dist/* --verify-tag --title "$TITLE" --notes-file notes.md "${flags[@]}"
+        run: bash scripts/release_github.sh "$TAG" "$LATEST"

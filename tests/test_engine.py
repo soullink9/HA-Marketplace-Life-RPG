@@ -1180,20 +1180,18 @@ def test_choices_change_only_what_they_should():
     )
 
 
-def test_version_is_the_same_everywhere():
-    """const.py, manifest.json and the panel's scripts all carry the version; a release changes them together."""
+def test_version_is_only_in_the_manifest():
+    """manifest.json holds the one version: const.py reads it, and the panel takes it from the path it's served
+    under, importing its modules relatively so an update changes every script URL (test_release.py checks the rest)."""
     root = Path(__file__).parents[1] / "custom_components/life_rpg"
-    version = re.search(r'^VERSION = "([^"]+)"', (root / "const.py").read_text(), re.M).group(1)
-    assert json.loads((root / "manifest.json").read_text())["version"] == version
+    assert json.loads((root / "manifest.json").read_text())["version"]
+    assert '"manifest.json"' in (root / "const.py").read_text() and not re.search(
+        r'^VERSION = "', (root / "const.py").read_text(), re.M
+    )
     panel = (root / "frontend/life-rpg.js").read_text()
-    assert f'const VERSION = "{version}";' in panel
-    # imports carry ?v= so the app never mixes old and new files
-    found = [
-        v
-        for js in (root / "frontend").glob("*.js")
-        for v in re.findall(r'from "\./[\w-]+\.js\?v=([^"]+)"', js.read_text())
-    ]
-    assert len(found) >= 4 and set(found) == {version}, found
+    assert "import.meta.url" in panel
+    imports = [i for js in (root / "frontend").glob("*.js") for i in re.findall(r'from "(\./[^"]+)"', js.read_text())]
+    assert len(imports) >= 4 and all(re.fullmatch(r"\./[\w-]+\.js", i) for i in imports), imports
 
 
 if __name__ == "__main__":

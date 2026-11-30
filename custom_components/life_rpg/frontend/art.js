@@ -15,7 +15,6 @@ export function hash(str) {
   }
   return (h >>> 0) || 1;
 }
-/** A seeded random generator (mulberry32) with int, pick and chance helpers: same seed, same sequence. */
 /** mulberry32: a small seeded random generator with int, pick and chance helpers. Same seed, same sequence. */
 export function rng(seed) {
   let a = typeof seed === "number" ? seed >>> 0 : hash(String(seed));

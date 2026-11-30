@@ -1,3 +1,5 @@
+# Market and Haggling
+
 Gold, Marrow Fennick's market and how to haggle with him.
 
 - **Earning gold:** finished quests, cleared and perfect days, records, emergencies, won choices, hidden quests, titles and badges, level-ups, rank-ups, streak milestones, bounties and guardians. Selling spare gear pays a quarter of its price.

@@ -1,3 +1,5 @@
+# The Goddess and Your LLM
+
 Optional: words from your own LLM (through Home Assistant's AI Task), conversations with the goddess, and playing by voice through Assist.
 
 ## The goddess

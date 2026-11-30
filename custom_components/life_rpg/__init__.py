@@ -34,14 +34,17 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         await studio.async_stop()
 
     hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, _stop)
+    # The panel's files are served under a path that carries the version (/life_rpg_static/<version>/), so an
+    # update changes every script URL, the modules' relative imports included, and browsers load the new files.
+    frontend_url = f"{URL_BASE}/{VERSION}"
     await hass.http.async_register_static_paths(
         [
-            StaticPathConfig(URL_BASE, str(Path(__file__).parent / "frontend"), cache_headers=False),
+            StaticPathConfig(frontend_url, str(Path(__file__).parent / "frontend"), cache_headers=False),
             StaticPathConfig(ART_URL, str(studio.dir), cache_headers=True),  # file names are content hashes
         ]
     )
     llm.async_register_api(hass, LifeRPGAPI(hass=hass, id=DOMAIN, name="Life RPG"))
-    script = f"{URL_BASE}/life-rpg.js?v={VERSION}"
+    script = f"{frontend_url}/life-rpg.js"
     add_extra_js_url(hass, script)  # defines the cards on every dashboard
     # the element's name carries the version, so an app that kept an older panel loaded switches to the new one
     await panel_custom.async_register_panel(

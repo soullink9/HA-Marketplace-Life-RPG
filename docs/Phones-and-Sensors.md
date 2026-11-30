@@ -1,3 +1,5 @@
+# Phones and Sensors
+
 Where each quest's numbers come from, what to do when your phone doesn't share one, and how the game protects itself from sensors that count wrong.
 
 ## Phones and missing data

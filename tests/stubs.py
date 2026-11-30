@@ -320,6 +320,18 @@ mod("homeassistant.components.panel_custom", async_register_panel=_reg_panel)
 sys.modules["homeassistant.components"].panel_custom = sys.modules["homeassistant.components.panel_custom"]
 mod("homeassistant.components.frontend", add_extra_js_url=lambda h, u: REGISTERED.setdefault("js", u))
 mod("homeassistant.components.http", StaticPathConfig=lambda *a, **k: (a, k))
+
+
+def _redact(data, to_redact):
+    """Home Assistant's async_redact_data: every value under a listed key, at any depth, becomes **REDACTED**."""
+    if isinstance(data, list):
+        return [_redact(item, to_redact) for item in data]
+    if not isinstance(data, dict):
+        return data
+    return {k: "**REDACTED**" if k in to_redact else _redact(v, to_redact) for k, v in data.items()}
+
+
+mod("homeassistant.components.diagnostics", async_redact_data=_redact)
 WS = {}
 
 

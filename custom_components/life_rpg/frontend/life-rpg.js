@@ -20,13 +20,14 @@
  * Other files: styles.js (all CSS), art.js (pixel art for the adventurer, gear and monsters),
  * cast.js (pixel art for the goddess, the merchant and the other people).
  */
-import { adventurerArt, itemIconArt, monsterArt, RARITY_GLOW } from "./art.js?v=1.5.4";
-import { luneArt, merchantArt, npcArt, trinketArt } from "./cast.js?v=1.5.4";
-import { CARD_CSS, CSS, PANEL_CSS } from "./styles.js?v=1.5.4";
+import { adventurerArt, itemIconArt, monsterArt, RARITY_GLOW } from "./art.js";
+import { luneArt, merchantArt, npcArt, trinketArt } from "./cast.js";
+import { CARD_CSS, CSS, PANEL_CSS } from "./styles.js";
 
-// The panel's element name carries the version, so a Home Assistant app that kept an older panel in memory
-// loads this one as soon as Home Assistant hands it the new panel (see __init__.py).
-const VERSION = "1.5.4";
+// The version comes from the path these files are served under (/life_rpg_static/<version>/life-rpg.js, see
+// __init__.py), so manifest.json stays the only place it's written. The panel's element name carries it, so a Home
+// Assistant app that kept an older panel in memory loads this one as soon as Home Assistant hands it the new panel.
+const VERSION = new URL(import.meta.url).pathname.split("/").at(-2);
 const PANEL_TAG = `life-rpg-panel-${VERSION.replace(/\./g, "-")}`;
 
 // Pixel art is the stand-in for every painting; a viewer can also prefer it on this device.

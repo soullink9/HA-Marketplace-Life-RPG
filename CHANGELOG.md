@@ -1,5 +1,41 @@
 # Changelog
 
+## 2026.11.29
+
+Life RPG now uses date versions: this release is 2026.11.29, and the Marketplace offers it as an update to 1.5.4
+as usual. Nothing changes in how the game plays.
+
+- **Life RPG is now under the MIT licence.** You may use, copy, change and share it freely, as long as you keep
+  the copyright notice. Releases up to 1.5.4 stay under the GPL-3.0 they shipped with.
+- **Diagnostics download.** **Settings → Devices & services → Life RPG**, then **⋮ → Download diagnostics** on an
+  adventurer, gives a file to attach to a bug report: the adventurer's settings, the game state and the painter's
+  status. The ComfyUI address, the linked Home Assistant user and your chats with the goddess and the merchant are
+  redacted.
+- The ComfyUI address hints on the **Art and AI** form read the same, but the example addresses now come from the
+  integration rather than the translation file, which Home Assistant's checks reject URLs in.
+- The panel's files are served from a path with the version in it, so after an update every browser and the
+  Home Assistant app load the new panel.
+
+### Repository
+
+- One version number, in `manifest.json`; the tag (`v2026.11.29`), the release title (`V2026.11.29`) and the
+  `CHANGELOG.md` heading must match it. A second release on the same day adds a fourth number (`2026.11.29.2`).
+  The release scripts refuse any other tag, and there are no pre-releases.
+- Entity and service icons moved to `icons.json`; coordinator platforms set `PARALLEL_UPDATES = 0`.
+- Every workflow sets bash as its shell and both `GH_TELEMETRY` and `DO_NOT_TRACK`, and calls the shared scripts
+  in `scripts/` (`check.sh`, `release_gitea.sh`, `release_github.sh`) so Gitea and GitHub run the same code.
+  GitHub's CI fetches with plain git instead of `actions/checkout`; Gitea's jobs run in a digest-pinned
+  `python:3.14-trixie` image and install Node from Debian for the panel checks.
+- `requirements-ci.txt` (ruff) and `requirements_test.txt` (Pillow, probatio) replace `tests/requirements.txt`,
+  installed with `--require-hashes --only-binary=:all:`.
+- New checks: frontend tests with Node's own runner (`tests/frontend/`), diagnostics redaction, every entity and
+  service has a name and an icon, no URLs in translations, the brand icon's sizes and the licence in the zip, the
+  minimum Home Assistant agreeing everywhere, and the workflow rules above.
+- New `SECURITY.md`; README, `CONTRIBUTING.md` and `docs/` follow the project's standard layout, with new
+  [Settings](docs/Settings.md), [Entities](docs/Entities.md),
+  [Dashboards and Automations](docs/Dashboards-and-Automations.md) and [Troubleshooting](docs/Troubleshooting.md)
+  pages.
+
 ## 1.5.4 (2026-11-25)
 
 ### Under the hood

@@ -1,3 +1,5 @@
+# How the Game Works
+
 The rules: quests, streaks, jobs, skills, the labyrinth, races, gear and the long-term goals. Every number here comes from the game's code.
 
 ## How the systems connect

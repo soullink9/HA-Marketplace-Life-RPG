@@ -1,7 +1,13 @@
 """Constants for Life RPG."""
 
+import json
+from pathlib import Path
+
 DOMAIN = "life_rpg"
-VERSION = "1.5.4"
+# manifest.json holds the one version number (the release scripts check the tag and CHANGELOG.md against it).
+# Reading it here, once at import (Home Assistant imports integrations outside the event loop), keeps the device
+# page, the panel's script path and the websocket's "updated" notice on that same number.
+VERSION: str = json.loads((Path(__file__).parent / "manifest.json").read_text(encoding="utf-8"))["version"]
 URL_BASE = "/life_rpg_static"
 PANEL_PATH = "life-rpg"
 CONF_RACE = "race"

@@ -1,5 +1,6 @@
 # The Marketplace's own checks (the HACS action): the catalog requires a passing run with nothing ignored.
 # See https://contributors.home-assistant.io/marketplace/reference/validation/
+# The HACS action reads the repository itself, so no job fetches the code.
 name: Validate
 
 on:
@@ -11,8 +12,13 @@ on:
 
 permissions: {}
 
+defaults:
+  run:
+    shell: bash
+
 env:
-  # No telemetry (CONTRIBUTING.md): DO_NOT_TRACK tells every tool that honours it not to report usage
+  # No telemetry from any tool a job runs (gh's opt-out, and DO_NOT_TRACK for the rest). Checked by test_release.py.
+  GH_TELEMETRY: "false"
   DO_NOT_TRACK: "1"
 
 jobs:
